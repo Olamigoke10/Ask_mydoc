@@ -79,7 +79,7 @@ alter table chunks enable row level security;
 alter table rate_limits enable row level security;
 ```
 
-The full migration (with checks and indexes) is in `supabase/migrations/`.
+The full migrations (with checks and indexes) are in `supabase/migrations/`, including `increment_rate_limit(ip, action, limit)`, an atomic per-hour counter callable only by the service role.
 
 Plus (Phase 2) `match_chunks(query_embedding vector(1024), match_count int, filter_doc_id uuid default null)`: cosine search over `ready` docs, limited to one doc when `filter_doc_id` is set.
 
@@ -92,23 +92,26 @@ app/
   layout.tsx  globals.css
   page.tsx                 -- chat page
   docs/page.tsx            -- upload + doc list
+  error.tsx                -- app-wide error boundary
   api/docs/route.ts        -- GET list
   api/docs/[id]/route.ts   -- DELETE (file + rows)
   api/upload-url/route.ts  -- validate, create row, return signed upload URL
   api/upload/route.ts      -- start processing in after()
   api/ask/route.ts         -- stream answer
 components/
-  Nav.tsx  UploadBox.tsx  DocList.tsx  Chat.tsx  ChatMessage.tsx  Citation.tsx
+  Nav.tsx  DocsView.tsx  UploadBox.tsx  DocList.tsx  Chat.tsx  ChatMessage.tsx  Citation.tsx
   SourcesPanel.tsx  DocFilter.tsx
 lib/
   server (import "server-only"):
-    supabase.ts  parse.ts  chunk.ts  embed.ts  search.ts  claude.ts  rateLimit.ts  process.ts
+    supabase.ts  documents.ts  http.ts  parse.ts  process.ts  rateLimit.ts
+    chunk.ts  embed.ts  search.ts  claude.ts
   client-safe:
     api.ts                 -- fetch helpers: getDocs, uploadDoc, deleteDoc, sendQuestion
     types.ts               -- shared types
     validation.ts          -- allowed types + size, used by client and server
+    supabaseBrowser.ts     -- anon-key client, only for uploadToSignedUrl
 supabase/migrations/
-tests/                     -- Playwright e2e
+tests/                     -- Playwright e2e, fixtures/ (sample PDF/DOCX/TXT), stubs/
 ```
 
 ## 5. Prompt to Claude

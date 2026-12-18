@@ -15,22 +15,22 @@ Built one phase at a time. Each phase ends with manual test steps. Boxes are tic
 **Test:** app runs, both pages load, migration runs in Supabase, `npm run test:unit` passes.
 
 ## Phase 1 — Upload + parse
-- [ ] Upload box (drag/drop + click), PDF/DOCX/TXT, max 10MB (shared `lib/validation.ts`)
-- [ ] `/api/upload-url`: validate, create `documents` row, return signed upload URL
-- [ ] Browser uploads straight to Supabase Storage (private bucket `documents`)
-- [ ] Extract text with page numbers (PDF), plain text for DOCX/TXT
-- [ ] Doc list with name, type, status, date
-- [ ] Delete doc (file + rows)
-- [ ] Upload rate limit (10/hour/IP)
-- [ ] Unit tests: upload validation
+- [x] Upload box (drag/drop + click), PDF/DOCX/TXT, max 10MB (shared `lib/validation.ts`)
+- [x] `/api/upload-url`: validate, create `documents` row, return signed upload URL
+- [x] Browser uploads straight to Supabase Storage (private bucket `documents`)
+- [x] Extract text with page numbers (PDF), plain text for DOCX/TXT
+- [x] Doc list with name, type, status, date (polls while processing)
+- [x] Interim: doc is marked `ready` after text extraction (Phase 2 moves this to after embedding)
+- [x] Delete doc (file + rows)
+- [x] Upload rate limit (10/hour/IP)
+- [x] Unit tests: upload validation, text extraction (PDF/DOCX/TXT fixtures)
 
 **Test:** upload one of each type (including one over 4.5MB), see them listed, delete one.
 
 ## Phase 2 — Chunk + embed
 - [ ] `chunkText` (~800 tokens, ~100 overlap, keep page)
 - [ ] `embedChunks` with Voyage, batched
-- [ ] `/api/upload` runs parse → chunk → embed in `after()`, saves chunks, sets status `ready` / `failed`
-- [ ] Empty extraction (scanned PDF) → `failed` with a clear message
+- [ ] Extend `processDocument` (already runs parse in `after()`): chunk → embed → save chunks, then set `ready` / `failed`
 - [ ] `match_chunks(query_embedding, match_count, filter_doc_id)` SQL function + `searchChunks` helper
 - [ ] Unit tests: `chunkText`
 

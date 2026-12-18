@@ -23,7 +23,7 @@ Requires Node.js 24 or later.
    ```bash
    npm install
    ```
-2. Create a Supabase project. In the SQL editor, run `supabase/migrations/20261218000000_init.sql`. It creates the tables, turns on row-level security and creates a private `documents` storage bucket.
+2. Create a Supabase project. In the SQL editor, run each file in `supabase/migrations/` in order (oldest first). They create the tables, turn on row-level security, create a private `documents` storage bucket and add the rate-limit function.
 3. Copy the env file and fill it in:
    ```bash
    cp .env.example .env.local
