@@ -1,9 +1,9 @@
 # PLAN.md — Ask My Docs
 
-Do one phase at a time. Stop after each and give me test steps. Tick boxes as you go.
+Built one phase at a time. Each phase ends with manual test steps. Boxes are ticked as tasks are done.
 
 ## Phase 0 — Setup
-- [x] `git init`, rename frontend rules to `components/AGENTS.md`
+- [x] `git init`
 - [x] Create Next.js + TS + Tailwind app
 - [x] Add ESLint, strict TS
 - [x] Add `.env.example`, `.gitignore` covers `.env.local`

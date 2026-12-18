@@ -143,10 +143,10 @@ SUPABASE_SERVICE_ROLE_KEY=
 
 The anon key is only used by the browser to PUT to a signed upload URL. Tables have RLS on with no policies, so it can't read data.
 
-## 7b. Dependencies (approved)
+## 7b. Dependencies
 - Runtime: `@anthropic-ai/sdk`, `@supabase/supabase-js`, `server-only`, `unpdf` (PDF text per page), `mammoth` (DOCX text)
 - Dev: `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`, `@vitejs/plugin-react`, `@playwright/test`
-- Anything else: ask first.
+- Keep the dependency list small; new packages need a clear reason.
 
 ## 8. Risks / decisions
 - **Big PDFs are slow to embed**: process in batches and show status as `processing` until done.
