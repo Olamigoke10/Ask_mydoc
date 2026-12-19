@@ -1,6 +1,6 @@
 // Client fetch helpers. Never import server files here.
 import { getBrowserSupabase } from "@/lib/supabaseBrowser";
-import type { Doc } from "@/lib/types";
+import type { Doc, Source } from "@/lib/types";
 import { checkFile, FILE_TYPES } from "@/lib/validation";
 
 const DOCUMENTS_BUCKET = "documents";
@@ -69,4 +69,59 @@ export async function uploadDoc(file: File, onStage?: (stage: UploadStage) => vo
   const processRes = await postJson("/api/upload", { docId });
   if (!processRes.ok) throw new Error(await readError(processRes));
   return docId;
+}
+
+export type AnswerHandlers = {
+  onSources: (sources: Source[]) => void;
+  onText: (text: string) => void;
+};
+
+/**
+ * Reads the /api/ask stream: the first line is JSON {"sources": [...]}, the rest is answer text.
+ * Exported for tests.
+ */
+export async function readAnswerStream(body: ReadableStream<Uint8Array>, handlers: AnswerHandlers): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder(); // stream mode keeps multi-byte characters split across chunks intact
+  let header = "";
+  let gotSources = false;
+
+  for (;;) {
+    const { done, value: bytes } = await reader.read();
+    if (done) break;
+    const value = decoder.decode(bytes, { stream: true });
+    if (!value) continue;
+    if (gotSources) {
+      handlers.onText(value);
+      continue;
+    }
+
+    header += value;
+    const newline = header.indexOf("\n");
+    if (newline === -1) continue;
+
+    const parsed = JSON.parse(header.slice(0, newline)) as { sources: Source[] };
+    handlers.onSources(parsed.sources);
+    gotSources = true;
+    const rest = header.slice(newline + 1);
+    if (rest) handlers.onText(rest);
+  }
+
+  if (!gotSources) throw new Error(FALLBACK_ERROR);
+}
+
+/** Asks a question about the docs (or one doc). Streams sources, then the answer text, to the handlers. */
+export async function sendQuestion(
+  question: string,
+  handlers: AnswerHandlers,
+  options: { docId?: string; signal?: AbortSignal } = {},
+): Promise<void> {
+  const res = await fetch("/api/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, docId: options.docId }),
+    signal: options.signal,
+  });
+  if (!res.ok || !res.body) throw new Error(await readError(res));
+  await readAnswerStream(res.body, handlers);
 }

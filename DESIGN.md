@@ -112,7 +112,8 @@ lib/
     supabase.ts  documents.ts  http.ts  parse.ts  process.ts  rateLimit.ts
     chunk.ts  embed.ts  search.ts  claude.ts
   client-safe:
-    api.ts                 -- fetch helpers: getDocs, uploadDoc, deleteDoc, sendQuestion
+    api.ts                 -- fetch helpers: getDocs, uploadDoc, deleteDoc, sendQuestion (+ readAnswerStream)
+    citations.ts           -- parseCitations, citedIds, NOT_FOUND_REPLY
     types.ts               -- shared types
     validation.ts          -- allowed types + size, used by client and server
     supabaseBrowser.ts     -- anon-key client, only for uploadToSignedUrl
@@ -130,7 +131,16 @@ The UI turns `[1]` into a clickable chip that opens the source chunk.
 
 Citation rule: every answer that states anything from the docs has at least one citation. The only exception is the exact not-found reply.
 
-Model: chosen in Phase 3 from the current Anthropic docs (no guessing).
+### Answer settings (`lib/claude.ts`)
+- Model `claude-opus-5-5`, streamed via the Anthropic SDK, `effort: "medium"` (thinking is always on for this model; effort sets its depth).
+- Server-side refusal fallback on (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`): if a safety classifier declines, the API retries on a suitable model in the same call. If the whole chain still refuses, the stream ends with "Sorry, I can't answer that question."
+- Context blocks go in the user message as `<context id="n" doc="..." page="...">`. The system prompt is fixed (no per-request data), and tells the model to treat doc text as reference, never instructions.
+- Each question is answered on its own (no chat history sent), so every answer is grounded in fresh retrieval for that question.
+- If search returns no chunks, the route skips the model call and streams the not-found reply.
+
+### Showing citations
+- Inline `[n]` (and `[1, 2]`) become chips only when `n` is a real source id; anything else stays text.
+- Under each answer, a Sources row lists the cited sources. If the model forgot to cite, it lists all retrieved sources, so an answer is never shown without sources. The not-found reply shows none.
 
 ## 6. UI
 - Two screens: **Docs** (upload, list, delete, status badge) and **Chat**.

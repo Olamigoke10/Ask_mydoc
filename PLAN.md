@@ -38,11 +38,12 @@ Built one phase at a time. Each phase ends with manual test steps. Boxes are tic
 **Test:** upload a doc, check the `chunks` table fills up, open `/api/dev/search?q=...` and get relevant chunks back.
 
 ## Phase 3 — Ask
-- [ ] `/api/ask`: rate limit → embed question → top 5 chunks → Claude → stream (sources line + text, see DESIGN.md)
-- [ ] System prompt from DESIGN.md; model picked from current Anthropic docs
-- [ ] Chat UI with streaming messages
-- [ ] Citation chips `[1]` → open source chunk + page (doc name only when no page)
-- [ ] Unit tests: citation parsing, `Chat` with mocked stream
+- [x] `/api/ask`: rate limit → embed question → top 5 chunks → Claude → stream (sources line + text, see DESIGN.md)
+- [x] System prompt from DESIGN.md; model picked from current Anthropic docs
+- [x] Chat UI with streaming messages
+- [x] Citation chips `[1]` → open source chunk + page (doc name only when no page)
+- [x] Unit tests: citation parsing, stream reading, `ChatMessage`, `Chat` with mocked stream, prompt building
+- [x] Mocked-API Playwright test: ask → streamed answer → citation → sources panel (desktop + 375px)
 
 **Test:**
 1. A question the doc answers → correct, with citations
