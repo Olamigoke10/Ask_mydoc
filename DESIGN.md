@@ -34,8 +34,13 @@ On failure before streaming starts, the route returns a non-200 JSON `{ "error":
 ### Embeddings
 Voyage `voyage-4`, 1024 dimensions, REST `POST https://api.voyageai.com/v1/embeddings` via `fetch` (no SDK). `input_type: "document"` for chunks, `"query"` for questions. Max 1,000 inputs per request; we batch 128 at a time.
 
+Retries on 429 and 5xx with exponential backoff (4 attempts). Free accounts get 200M free tokens on `voyage-4`; adding a payment method raises rate limits to 2,000 RPM / 8M TPM and the free tokens still apply.
+
 ### Token counting
 No tokenizer dependency. Approximate 1 token ≈ 4 characters (~3,200 chars per chunk, ~400 overlap).
+
+### Chunking
+`chunkText` splits each page separately, so a chunk never spans two pages and its citation page is exact. Cuts prefer paragraph, then line, then sentence, then word boundaries (never before half the chunk size), and chunks never start mid-word. Re-processing a doc replaces its chunks.
 
 ## 3. Data model
 
@@ -81,7 +86,7 @@ alter table rate_limits enable row level security;
 
 The full migrations (with checks and indexes) are in `supabase/migrations/`, including `increment_rate_limit(ip, action, limit)`, an atomic per-hour counter callable only by the service role.
 
-Plus (Phase 2) `match_chunks(query_embedding vector(1024), match_count int, filter_doc_id uuid default null)`: cosine search over `ready` docs, limited to one doc when `filter_doc_id` is set.
+Plus `match_chunks(query_embedding vector(1024), match_count int default 5, filter_doc_id uuid default null)`: cosine search over `ready` docs (max 20 results), limited to one doc when `filter_doc_id` is set. Service role only.
 
 Storage: private bucket `documents`, path `<docId>/<filename>`.
 
@@ -98,6 +103,7 @@ app/
   api/upload-url/route.ts  -- validate, create row, return signed upload URL
   api/upload/route.ts      -- start processing in after()
   api/ask/route.ts         -- stream answer
+  api/dev/search/route.ts  -- dev only: GET ?q=...&docId=... returns top chunks (404 in production)
 components/
   Nav.tsx  DocsView.tsx  UploadBox.tsx  DocList.tsx  Chat.tsx  ChatMessage.tsx  Citation.tsx
   SourcesPanel.tsx  DocFilter.tsx

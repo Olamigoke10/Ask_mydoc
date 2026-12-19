@@ -1,5 +1,7 @@
 import "server-only";
-import { getDocRow, updateDocRow } from "@/lib/documents";
+import { chunkText } from "@/lib/chunk";
+import { getDocRow, replaceChunks, updateDocRow } from "@/lib/documents";
+import { embedChunks } from "@/lib/embed";
 import { hasText, parseFile, ParseError } from "@/lib/parse";
 import { DOCUMENTS_BUCKET, getSupabase } from "@/lib/supabase";
 
@@ -8,8 +10,8 @@ const NO_TEXT_MESSAGE =
 const GENERIC_MESSAGE = "We couldn't process this file. Please try uploading it again.";
 
 /**
- * Runs after upload (inside after()): download → extract text → mark ready or failed.
- * Phase 2 adds chunking and embedding here, before the doc is marked ready.
+ * Runs after upload (inside after()):
+ * download → extract text → chunk → embed → save chunks → mark ready (or failed with a reason).
  */
 export async function processDocument(docId: string): Promise<void> {
   try {
@@ -27,6 +29,13 @@ export async function processDocument(docId: string): Promise<void> {
       await updateDocRow(docId, { status: "failed", error: NO_TEXT_MESSAGE, page_count: parsed.pageCount });
       return;
     }
+
+    const chunks = chunkText(parsed.pages);
+    const embeddings = await embedChunks(chunks.map((c) => c.content));
+    await replaceChunks(
+      docId,
+      chunks.map((c, i) => ({ ...c, embedding: embeddings[i] })),
+    );
 
     await updateDocRow(docId, { status: "ready", error: null, page_count: parsed.pageCount });
   } catch (err) {

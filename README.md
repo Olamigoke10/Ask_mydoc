@@ -28,12 +28,16 @@ Requires Node.js 24 or later.
    ```bash
    cp .env.example .env.local
    ```
-   The Supabase URL and keys are under Project Settings -> API.
+   The Supabase URL and keys are under Project Settings -> API. For Voyage, adding a payment method raises the rate limits a lot; the first 200M tokens are still free.
 4. Run the app:
    ```bash
    npm run dev
    ```
    Open http://localhost:3000.
+
+## Trying search in development
+
+After uploading a doc, open `http://localhost:3000/api/dev/search?q=your+question` to see the top 5 matching chunks with their similarity scores. Add `&docId=<id>` to search one doc. This route returns 404 in production.
 
 ## Scripts
 

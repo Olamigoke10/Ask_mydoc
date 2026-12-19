@@ -92,3 +92,27 @@ export async function deleteDoc(id: string): Promise<boolean> {
   if (error) throw new Error(`deleteDoc failed: ${error.message}`);
   return true;
 }
+
+const INSERT_BATCH = 200; // rows per insert; each row carries a 1024-number vector
+
+/** Replaces a doc's chunks: deletes any old ones (e.g. from a retry), then inserts the new ones. */
+export async function replaceChunks(
+  docId: string,
+  chunks: { chunkIndex: number; page: number | null; content: string; embedding: number[] }[],
+): Promise<void> {
+  const supabase = getSupabase();
+  const { error: deleteError } = await supabase.from("chunks").delete().eq("document_id", docId);
+  if (deleteError) throw new Error(`replaceChunks delete failed: ${deleteError.message}`);
+
+  for (let i = 0; i < chunks.length; i += INSERT_BATCH) {
+    const rows = chunks.slice(i, i + INSERT_BATCH).map((c) => ({
+      document_id: docId,
+      chunk_index: c.chunkIndex,
+      page: c.page,
+      content: c.content,
+      embedding: c.embedding,
+    }));
+    const { error } = await supabase.from("chunks").insert(rows);
+    if (error) throw new Error(`replaceChunks insert failed: ${error.message}`);
+  }
+}

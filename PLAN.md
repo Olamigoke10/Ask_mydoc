@@ -20,7 +20,7 @@ Built one phase at a time. Each phase ends with manual test steps. Boxes are tic
 - [x] Browser uploads straight to Supabase Storage (private bucket `documents`)
 - [x] Extract text with page numbers (PDF), plain text for DOCX/TXT
 - [x] Doc list with name, type, status, date (polls while processing)
-- [x] Interim: doc is marked `ready` after text extraction (Phase 2 moves this to after embedding)
+- [x] Interim: doc was marked `ready` after text extraction (Phase 2 moved this to after embedding)
 - [x] Delete doc (file + rows)
 - [x] Upload rate limit (10/hour/IP)
 - [x] Unit tests: upload validation, text extraction (PDF/DOCX/TXT fixtures)
@@ -28,13 +28,14 @@ Built one phase at a time. Each phase ends with manual test steps. Boxes are tic
 **Test:** upload one of each type (including one over 4.5MB), see them listed, delete one.
 
 ## Phase 2 — Chunk + embed
-- [ ] `chunkText` (~800 tokens, ~100 overlap, keep page)
-- [ ] `embedChunks` with Voyage, batched
-- [ ] Extend `processDocument` (already runs parse in `after()`): chunk → embed → save chunks, then set `ready` / `failed`
-- [ ] `match_chunks(query_embedding, match_count, filter_doc_id)` SQL function + `searchChunks` helper
-- [ ] Unit tests: `chunkText`
+- [x] `chunkText` (~800 tokens, ~100 overlap, keep page)
+- [x] `embedChunks` with Voyage, batched
+- [x] Extend `processDocument` (already runs parse in `after()`): chunk → embed → save chunks, then set `ready` / `failed`
+- [x] `match_chunks(query_embedding, match_count, filter_doc_id)` SQL function + `searchChunks` helper
+- [x] Unit tests: `chunkText`, `embedChunks` / `embedQuery` (mocked fetch)
+- [x] Dev-only `GET /api/dev/search?q=...` to try retrieval (404 in production)
 
-**Test:** upload a doc, check the `chunks` table fills up, run a test search and get relevant chunks back.
+**Test:** upload a doc, check the `chunks` table fills up, open `/api/dev/search?q=...` and get relevant chunks back.
 
 ## Phase 3 — Ask
 - [ ] `/api/ask`: rate limit → embed question → top 5 chunks → Claude → stream (sources line + text, see DESIGN.md)
