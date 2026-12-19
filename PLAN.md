@@ -51,12 +51,12 @@ Built one phase at a time. Each phase ends with manual test steps. Boxes are tic
 3. A question that spans two sections → pulls both
 
 ## Phase 4 — Polish
-- [ ] Loading, empty, error states everywhere
-- [ ] Mobile layout check
-- [ ] Filter chat to one doc or all docs
-- [ ] Playwright happy path (upload TXT → ready → ask → citation → source)
-- [ ] README: what it is, screenshot, how it works (short), setup steps
-- [ ] Deploy to Vercel, env vars set
+- [x] Loading, empty, error states everywhere (plus a not-found page)
+- [x] Mobile layout check (every view screenshotted at 375px)
+- [x] Filter chat to one doc or all docs
+- [x] Playwright happy path (upload TXT → ready → ask → citation → source); runs with real keys, skips without
+- [x] README: what it is, screenshot, how it works (short), setup steps
+- [ ] Deploy to Vercel, env vars set (steps in README; needs your Vercel account)
 
 **Test:** full flow on the live URL from a phone.
 

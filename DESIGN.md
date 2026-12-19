@@ -118,7 +118,8 @@ lib/
     validation.ts          -- allowed types + size, used by client and server
     supabaseBrowser.ts     -- anon-key client, only for uploadToSignedUrl
 supabase/migrations/
-tests/                     -- Playwright e2e, fixtures/ (sample PDF/DOCX/TXT), stubs/
+tests/                     -- Playwright e2e (navigation, mocked chat, real happy path), fixtures/ (sample PDF/DOCX/TXT), stubs/
+docs/screenshot.png        -- README screenshot (sample data)
 ```
 
 ## 5. Prompt to Claude
@@ -148,6 +149,7 @@ Citation rule: every answer that states anything from the docs has at least one 
 - Chat: streaming answer, citation chips under each answer, a "sources" panel that slides in on click.
 - Mobile-friendly.
 - Empty state on chat: "Upload a doc to get started" with a link to Docs.
+- Doc filter on chat ("Search in"): All docs, or one ready doc. Passed to `/api/ask` as `docId`, which `match_chunks` uses as `filter_doc_id`.
 - DOCX/TXT have no pages: citations show the doc name only when `page` is null.
 
 ## 7. Env vars

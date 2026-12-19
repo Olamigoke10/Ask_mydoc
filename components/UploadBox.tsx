@@ -53,7 +53,7 @@ export default function UploadBox({ onUploaded }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col">
       <div
         onDragOver={(event) => {
           event.preventDefault();
@@ -87,15 +87,15 @@ export default function UploadBox({ onUploaded }: Props) {
         <p className="text-xs text-muted">PDF, DOCX or TXT, up to 10MB</p>
       </div>
 
-      <div aria-live="polite" className="min-h-5 text-sm">
+      <div aria-live="polite" className="text-sm">
         {stage && (
-          <p className="text-muted">
+          <p className="mt-2 text-muted">
             {STAGE_LABEL[stage]} {fileName}...
           </p>
         )}
       </div>
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {error}
         </p>
       )}

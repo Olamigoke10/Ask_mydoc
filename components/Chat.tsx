@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import ChatMessage from "@/components/ChatMessage";
+import DocFilter from "@/components/DocFilter";
 import SourcesPanel from "@/components/SourcesPanel";
 import { getDocs, sendQuestion } from "@/lib/api";
-import type { Message, Source } from "@/lib/types";
+import type { Doc, Message, Source } from "@/lib/types";
 
 const MAX_QUESTION_CHARS = 2000;
 
@@ -18,6 +19,8 @@ function newId(): string {
 /** Owns the conversation: checks there are ready docs, sends questions, renders streamed answers. */
 export default function Chat() {
   const [docsState, setDocsState] = useState<DocsState>("loading");
+  const [readyDocs, setReadyDocs] = useState<Doc[]>([]);
+  const [filterDocId, setFilterDocId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [streamingId, setStreamingId] = useState<string | null>(null);
@@ -26,25 +29,30 @@ export default function Chat() {
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const checkDocs = useCallback(async (): Promise<DocsState> => {
+  const checkDocs = useCallback(async (): Promise<{ state: DocsState; ready: Doc[] }> => {
     try {
-      const docs = await getDocs();
-      return docs.some((doc) => doc.status === "ready") ? "ready" : "empty";
+      const ready = (await getDocs()).filter((doc) => doc.status === "ready");
+      return { state: ready.length > 0 ? "ready" : "empty", ready };
     } catch {
-      return "error";
+      return { state: "error", ready: [] };
     }
+  }, []);
+
+  const applyDocs = useCallback((result: { state: DocsState; ready: Doc[] }) => {
+    setReadyDocs(result.ready);
+    setDocsState(result.state);
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    void checkDocs().then((state) => {
-      if (!cancelled) setDocsState(state);
+    void checkDocs().then((result) => {
+      if (!cancelled) applyDocs(result);
     });
     return () => {
       cancelled = true;
       abortRef.current?.abort();
     };
-  }, [checkDocs]);
+  }, [checkDocs, applyDocs]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ block: "end" });
@@ -71,7 +79,7 @@ export default function Chat() {
           onSources: (sources) => updateMessage(answerId, (m) => ({ ...m, sources })),
           onText: (text) => updateMessage(answerId, (m) => ({ ...m, content: m.content + text })),
         },
-        { signal: controller.signal },
+        { docId: filterDocId ?? undefined, signal: controller.signal },
       );
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -113,7 +121,7 @@ export default function Chat() {
           type="button"
           onClick={() => {
             setDocsState("loading");
-            void checkDocs().then(setDocsState);
+            void checkDocs().then(applyDocs);
           }}
           className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
         >
@@ -141,6 +149,12 @@ export default function Chat() {
   return (
     <section className="flex flex-1 flex-col gap-4">
       <h1 className="sr-only">Chat</h1>
+      <DocFilter
+        docs={readyDocs}
+        value={filterDocId}
+        onChange={setFilterDocId}
+        disabled={streamingId !== null}
+      />
 
       <div aria-live="polite" className="flex flex-1 flex-col gap-4">
         {messages.length === 0 ? (

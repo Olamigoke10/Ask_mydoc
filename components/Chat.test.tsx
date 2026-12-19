@@ -92,6 +92,33 @@ describe("Chat", () => {
     expect(screen.queryByText("Searching your docs...")).not.toBeInTheDocument();
   });
 
+  it("searches only the doc picked in the filter", async () => {
+    const otherDoc: Doc = { ...readyDoc, id: "d2", name: "Policies.docx", fileType: "docx", pageCount: null };
+    const fetchMock = mockFetch([readyDoc, otherDoc, { ...readyDoc, id: "d3", name: "Pending.pdf", status: "processing" }], () =>
+      new Response(textStream([`${JSON.stringify({ sources: [] })}\nI couldn't find that in your docs.`])),
+    );
+    const user = userEvent.setup();
+    render(<Chat />);
+
+    const filter = await screen.findByLabelText("Search in");
+    // Only ready docs are offered.
+    expect(within(filter).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "All docs (2)",
+      "Guide.pdf",
+      "Policies.docx",
+    ]);
+
+    await user.selectOptions(filter, "Policies.docx");
+    await user.type(screen.getByLabelText("Ask a question"), "Is there a dress code?{Enter}");
+
+    expect(await screen.findByText("I couldn't find that in your docs.")).toBeInTheDocument();
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
+      question: "Is there a dress code?",
+      docId: "d2",
+    });
+    expect(screen.queryByText("Sources")).not.toBeInTheDocument();
+  });
+
   it("doesn't send an empty question", async () => {
     const fetchMock = mockFetch([readyDoc]);
     const user = userEvent.setup();
