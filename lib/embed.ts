@@ -1,4 +1,5 @@
 import "server-only";
+import { requireEnv } from "@/lib/env";
 
 // Voyage embeddings over REST (DESIGN.md). Docs: https://docs.voyageai.com/reference/embeddings-api
 const VOYAGE_URL = "https://api.voyageai.com/v1/embeddings";
@@ -16,14 +17,8 @@ type VoyageResponse = {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function requireKey(): string {
-  const key = process.env.VOYAGE_API_KEY;
-  if (!key) throw new Error("Missing environment variable VOYAGE_API_KEY.");
-  return key;
-}
-
 async function callVoyage(input: string[], inputType: InputType): Promise<number[][]> {
-  const apiKey = requireKey();
+  const apiKey = requireEnv("VOYAGE_API_KEY");
 
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(VOYAGE_URL, {

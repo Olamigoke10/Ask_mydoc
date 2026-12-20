@@ -109,7 +109,7 @@ components/
   SourcesPanel.tsx  DocFilter.tsx
 lib/
   server (import "server-only"):
-    supabase.ts  documents.ts  http.ts  parse.ts  process.ts  rateLimit.ts
+    env.ts  supabase.ts  documents.ts  http.ts  parse.ts  process.ts  rateLimit.ts
     chunk.ts  embed.ts  search.ts  claude.ts
   client-safe:
     api.ts                 -- fetch helpers: getDocs, uploadDoc, deleteDoc, sendQuestion (+ readAnswerStream)
